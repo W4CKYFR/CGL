@@ -22,8 +22,8 @@ namespace cgl {
         GLFWwindow* GetHandle() const;
         void Close() const;
         NVGcontext* GetVGContext() const;
-        double GetFPS() const;
-        double GetDeltaTime() const;
+        static double GetFPS();
+        static double GetDeltaTime();
         int GetWidth() const;
         int GetHeight() const;
 

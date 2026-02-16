@@ -7,9 +7,7 @@
 namespace cgl {
 
 	using DrawableVariant = std::variant <
-		cgl::Shape::Triangle*,
-		cgl::Shape::Rectangle*,
-		cgl::Shape::Circle*,
+		cgl::Shape*,
 		cgl::Text*
 	>;
 
