@@ -1,273 +1,188 @@
 #include "cgl.hpp"
-#include <nanovg.h>
+#include <cmath>
+
 
 namespace cgl {
 
-    Shape::Triangle::Triangle(NVGcontext* vg, Vector2 point1, Vector2 point2, Vector2 point3, Color color) : vg(vg), p1(point1), p2(point2), p3(point3), color(color) {}
+	bool Shape::IsMouseHovering() const {
+		return GetBounds().Contains(Input::GetMousePosition());
+	}
 
-    void Shape::Triangle::Draw() {
-        if (!vg || !visible) return;
+	void Triangle::Draw() {
+		if (!visible) return;
+		else if (!vg) {
+			std::cerr << "Error: Trying to draw without NanoVG context!" << std::endl;
+			return;
+		}
 
-        nvgBeginPath(vg);
-        nvgMoveTo(vg, p1.x, p1.y);
-        nvgLineTo(vg, p2.x, p2.y);
-        nvgLineTo(vg, p3.x, p3.y);
-        nvgClosePath(vg);
+		nvgSave(vg);
 
-        nvgFillColor(vg, nvgRGBA(color.r, color.g, color.b, color.a));
-        nvgFill(vg);
-    }
+		nvgTranslate(vg, position.x, position.y);
+		if (rotation != 0.0f) nvgRotate(vg, rotation * NVG_PI / 180.0f);
 
-    void Shape::Triangle::SetPoints(Vector2 newP1, Vector2 newP2, Vector2 newP3) {
-        p1 = newP1;
-        p2 = newP2;
-        p3 = newP3;
-    }
+		nvgBeginPath(vg);
+		nvgMoveTo(vg, p1.x, p1.y);
+		nvgLineTo(vg, p2.x, p2.y);
+		nvgLineTo(vg, p3.x, p3.y);
+		nvgClosePath(vg);
 
-    void Shape::Triangle::Show() { visible = true; }
-    void Shape::Triangle::Hide() { visible = false; }
+		nvgFillColor(vg, nvgRGBA(color.r, color.g, color.b, color.a));
+		nvgFill(vg);
 
-    void Shape::Triangle::SetColor(Color newColor) {
-        color = newColor;
-    }
+		nvgRestore(vg);
+	}
 
-    Shape::Triangle Shape::DefaultTriangle(NVGcontext* vg, Color color) {
-        return Shape::Triangle(
-            vg,
-            { 100, 100 },
-            { 200, 100 },
-            { 150, 200 },
-            color);
-    }
+	void Triangle::SetPoints(Vector2 newP1, Vector2 newP2, Vector2 newP3) {
+		p1 = newP1;
+		p2 = newP2;
+		p3 = newP3;
+	}
 
-    void Shape::Triangle::MoveUp(float moveAmount) {
-        p1.y -= moveAmount;
-        p2.y -= moveAmount;
-        p3.y -= moveAmount;
-    }
+	void Triangle::Scale(float scaleX, float scaleY) {
+		p1.x *= scaleX; p1.y *= scaleY;
+		p2.x *= scaleX; p2.y *= scaleY;
+		p3.x *= scaleX; p3.y *= scaleY;
+	}
 
-    void Shape::Triangle::MoveDown(float moveAmount) {
-        p1.y += moveAmount;
-        p2.y += moveAmount;
-        p3.y += moveAmount;
-    }
+	Bounds Triangle::GetBounds() const {
+		Vector2 rp1 = RotatePoint(p1, rotation);
+		Vector2 rp2 = RotatePoint(p2, rotation);
+		Vector2 rp3 = RotatePoint(p3, rotation);
 
-    void Shape::Triangle::MoveLeft(float moveAmount) {
-        p1.x -= moveAmount;
-        p2.x -= moveAmount;
-        p3.x -= moveAmount;
-    }
+		float minX = std::min({ rp1.x, rp2.x, rp3.x });
+		float minY = std::min({ rp1.y, rp2.y, rp3.y });
+		float maxX = std::max({ rp1.x, rp2.x, rp3.x });
+		float maxY = std::max({ rp1.y, rp2.y, rp3.y });
 
-    void Shape::Triangle::MoveRight(float moveAmount) {
-        p1.x += moveAmount;
-        p2.x += moveAmount;
-        p3.x += moveAmount;
-    }
+		return { position.x + minX, position.y + minY, maxX - minX, maxY - minY };
+	}
 
-    void Shape::Triangle::SetPosition(Vector2 newCenter) {
-        Vector2 delta = newCenter - GetCenter();
-        p1 += delta;
-        p2 += delta;
-        p3 += delta;
-    }
+	void Rectangle::Draw() {
+		if (!visible) return;
+		else if (!vg) {
+			std::cerr << "Error: Trying to draw without NanoVG context!" << std::endl;
+			return;
+		}
 
-    bool Shape::Triangle::IsMouseHovering() {
-        Vector2 mousePosition = Input::GetMousePosition();
+		nvgSave(vg);
 
-        Vector2 A = p1;
-        Vector2 B = p2;
-        Vector2 C = p3;
+		nvgTranslate(vg, position.x, position.y);
+		if (rotation != 0.0f) nvgRotate(vg, rotation * NVG_PI / 180.0f);
 
-        Vector2 v0 = { C.x - A.x, C.y - A.y };
-        Vector2 v1 = { B.x - A.x, B.y - A.y };
-        Vector2 v2 = { mousePosition.x - A.x, mousePosition.y - A.y };
+		nvgBeginPath(vg);
+		nvgMoveTo(vg, p1.x, p1.y);
+		nvgLineTo(vg, p2.x, p2.y);
+		nvgLineTo(vg, p3.x, p3.y);
+		nvgLineTo(vg, p4.x, p4.y);
+		nvgClosePath(vg);
 
-        float dot00 = v0.x * v0.x + v0.y * v0.y;
-        float dot01 = v0.x * v1.x + v0.y * v1.y;
-        float dot02 = v0.x * v2.x + v0.y * v2.y;
-        float dot11 = v1.x * v1.x + v1.y * v1.y;
-        float dot12 = v1.x * v2.x + v1.y * v2.y;
+		nvgFillColor(vg, nvgRGBA(color.r, color.g, color.b, color.a));
+		nvgFill(vg);
 
-        float invDenom = 1.0f / (dot00 * dot11 - dot01 * dot01);
-        float u = (dot11 * dot02 - dot01 * dot12) * invDenom;
-        float v = (dot00 * dot12 - dot01 * dot02) * invDenom;
+		nvgRestore(vg);
+	}
 
-        return (u >= 0) && (v >= 0) && (u + v <= 1);
-    }
+	void Rectangle::SetPoints(Vector2 newP1, Vector2 newP2, Vector2 newP3, Vector2 newP4) {
+		p1 = newP1;
+		p2 = newP2;
+		p3 = newP3;
+		p4 = newP4;
+	}
 
-    void Shape::Triangle::Scale(float scaleX, float scaleY) {
-        Vector2 center = GetCenter();
+	void Rectangle::Scale(float scaleX, float scaleY) {
+		p1.x *= scaleX;
+		p1.y *= scaleY;
 
-        p1 = Vector2(center.x + (p1.x - center.x) * scaleX,
-            center.y + (p1.y - center.y) * scaleY);
-        p2 = Vector2(center.x + (p2.x - center.x) * scaleX,
-            center.y + (p2.y - center.y) * scaleY);
-        p3 = Vector2(center.x + (p3.x - center.x) * scaleX,
-            center.y + (p3.y - center.y) * scaleY);
-    }
+		p2.x *= scaleX;
+		p2.y *= scaleY;
 
-    Shape::Rectangle::Rectangle(NVGcontext* vg, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color) : vg(vg), p1(a), p2(b), p3(c), p4(d), color(color) {}
+		p3.x *= scaleX;
+		p3.y *= scaleY;
 
-    void Shape::Rectangle::Draw() {
-        if (!vg || !visible) return;
+		p4.x *= scaleX;
+		p4.y *= scaleY;
+	}
 
-        nvgBeginPath(vg);
-        nvgMoveTo(vg, p1.x, p1.y);
-        nvgLineTo(vg, p2.x, p2.y);
-        nvgLineTo(vg, p3.x, p3.y);
-        nvgLineTo(vg, p4.x, p4.y);
-        nvgClosePath(vg);
+	Bounds Rectangle::GetBounds() const {
+		Vector2 rp1 = RotatePoint(p1, rotation);
+		Vector2 rp2 = RotatePoint(p2, rotation);
+		Vector2 rp3 = RotatePoint(p3, rotation);
+		Vector2 rp4 = RotatePoint(p4, rotation);
 
-        nvgFillColor(vg, nvgRGBA(color.r, color.g, color.b, color.a));
-        nvgFill(vg);
-    }
+		float minX = std::min({ rp1.x, rp2.x, rp3.x, rp4.x });
+		float minY = std::min({ rp1.y, rp2.y, rp3.y, rp4.y });
+		float maxX = std::max({ rp1.x, rp2.x, rp3.x, rp4.x });
+		float maxY = std::max({ rp1.y, rp2.y, rp3.y, rp4.y });
 
-    void Shape::Rectangle::SetPoints(Vector2 newP1, Vector2 newP2, Vector2 newP3, Vector2 newP4) {
-        p1 = newP1;
-        p2 = newP2;
-        p3 = newP3;
-        p4 = newP4;
-    }
+		return { position.x + minX, position.y + minY, maxX - minX, maxY - minY };
+	}
 
-    void Shape::Rectangle::Show() { visible = true; }
-    void Shape::Rectangle::Hide() { visible = false; }
+	void Circle::Draw() {
+		if (!visible) return;
+		else if (!vg) {
+			std::cerr << "Error: Trying to draw without NanoVG context!" << std::endl;
+			return;
+		}
 
-    void Shape::Rectangle::SetColor(Color newColor) {
-        color = newColor;
-    }
+		nvgSave(vg);
 
-    Shape::Rectangle Shape::DefaultSquare(NVGcontext* vg, Color color) {
-        return Shape::Rectangle(
-            vg,
-            { 100, 100 }, 
-            { 200, 100 }, 
-            { 200, 200 }, 
-            { 100, 200 },
-            color);
-    }
+		nvgTranslate(vg, position.x, position.y);
+		if (rotation != 0.0f) nvgRotate(vg, rotation * NVG_PI / 180.0f);
 
-    void Shape::Rectangle::MoveUp(float moveAmount) {
-        p1.y -= moveAmount;
-        p2.y -= moveAmount;
-        p3.y -= moveAmount;
-        p4.y -= moveAmount;
-    }
+		nvgBeginPath(vg);
+		nvgCircle(vg, 0, 0, radius);
+		nvgFillColor(vg, nvgRGBA(color.r, color.g, color.b, color.a));
+		nvgFill(vg);
 
-    void Shape::Rectangle::MoveDown(float moveAmount) {
-        p1.y += moveAmount;
-        p2.y += moveAmount;
-        p3.y += moveAmount;
-        p4.y += moveAmount;
-    }
+		nvgRestore(vg);
+	}
 
-    void Shape::Rectangle::MoveLeft(float moveAmount) {
-        p1.x -= moveAmount;
-        p2.x -= moveAmount;
-        p3.x -= moveAmount;
-        p4.x -= moveAmount;
-    }
+	void Circle::Scale(float scaleX, float scaleY) {
+		float scale = (scaleX + scaleY) / 2.0f;
 
-    void Shape::Rectangle::MoveRight(float moveAmount) {
-        p1.x += moveAmount;
-        p2.x += moveAmount;
-        p3.x += moveAmount;
-        p4.x += moveAmount;
-    }
+		radius *= scale;
+	}
 
-    void Shape::Rectangle::SetPosition(Vector2 newCenter) {
-        Vector2 delta = newCenter - GetCenter();
-        p1 += delta;
-        p2 += delta;
-        p3 += delta;
-        p4 += delta;
-    }
+	Bounds Circle::GetBounds() const {
+		return {
+			position.x - radius,
+			position.y - radius,
+			radius * 2.0f,
+			radius * 2.0f
+		};
+	}
 
-    bool Shape::Rectangle::IsMouseHovering() {
-        Vector2 mousePosition = Input::GetMousePosition();
+	void Ellipse::Draw() {
+		if (!visible) return;
+		else if (!vg) {
+			std::cerr << "Error: Trying to draw without NanoVG context!" << std::endl;
+			return;
+		}
 
-        float left = p1.x;
-        float right = p3.x;
-        float top = p1.y;
-        float bottom = p3.y;
+		nvgSave(vg);
 
-        return mousePosition.x >= left && mousePosition.x <= right &&
-            mousePosition.y >= top && mousePosition.y <= bottom;
-    }
+		nvgTranslate(vg, position.x, position.y);
+		if (rotation != 0.0f) nvgRotate(vg, rotation * NVG_PI / 180.0f);
 
-    void Shape::Rectangle::Scale(float scaleX, float scaleY) {
-        Vector2 center = GetCenter();
+		nvgBeginPath(vg);
+		nvgEllipse(vg, 0, 0, radiusX, radiusY);
+		nvgFillColor(vg, nvgRGBA(color.r, color.g, color.b, color.a));
+		nvgFill(vg);
 
-        p1 = Vector2(center.x + (p1.x - center.x) * scaleX,
-            center.y + (p1.y - center.y) * scaleY);
-        p2 = Vector2(center.x + (p2.x - center.x) * scaleX,
-            center.y + (p2.y - center.y) * scaleY);
-        p3 = Vector2(center.x + (p3.x - center.x) * scaleX,
-            center.y + (p3.y - center.y) * scaleY);
-        p4 = Vector2(center.x + (p4.x - center.x) * scaleX,
-            center.y + (p4.y - center.y) * scaleY);
-    }
+		nvgRestore(vg);
+	}
 
-    Shape::Circle::Circle(NVGcontext* vg, Vector2 position, float r, Color c) : vg(vg), position(position), radius(r), color(c) {}
+	void Ellipse::Scale(float scaleX, float scaleY) {
+		radiusX *= scaleX;
+		radiusY *= scaleY;
+	}
 
-    void Shape::Circle::Draw() {
-        if (!vg || !visible) return;
+	Bounds Ellipse::GetBounds() const {
+		float absCos = std::abs(cos(rotation * NVG_PI / 180.0f));
+		float absSin = std::abs(sin(rotation * NVG_PI / 180.0f));
+		float w = radiusX * absCos + radiusY * absSin;
+		float h = radiusX * absSin + radiusY * absCos;
+		return { position.x - w, position.y - h, w * 2, h * 2 };
+	};
 
-        nvgBeginPath(vg);
-        nvgCircle(vg, position.x, position.y, radius);
-        nvgFillColor(vg, nvgRGBA(color.r, color.g, color.b, color.a));
-        nvgClosePath(vg);
-        nvgFill(vg);
-    }
-
-    void Shape::Circle::Show() {
-        visible = true;
-    }
-
-    void Shape::Circle::Hide() {
-        visible = false;
-    }
-
-    void Shape::Circle::SetColor(Color newColor) {
-        color = newColor;
-    }
-
-    void Shape::Circle::MoveUp(float moveAmount) {
-        position.y - moveAmount;
-    }
-
-    void Shape::Circle::MoveDown(float moveAmount) {
-        position.y + moveAmount;
-    }
-
-    void Shape::Circle::MoveLeft(float moveAmount) {
-        position.x - moveAmount;
-    }
-
-    void Shape::Circle::MoveRight(float moveAmount) {
-        position.x + moveAmount;
-    }
-
-    void Shape::Circle::SetPosition(Vector2 newPosition) {
-        position.x = newPosition.x;
-        position.y = newPosition.y;
-    }
-
-    void Shape::Circle::SetRadius(int newRadius) {
-        radius = newRadius;
-    }
-
-    bool Shape::Circle::IsMouseHovering() {
-        Vector2 mousePosition = Input::GetMousePosition();
-
-        float dx = mousePosition.x - position.x;
-        float dy = mousePosition.y - position.y;
-        float distanceSquared = dx * dx + dy * dy;
-
-        return distanceSquared <= radius * radius;
-    }
-
-    void Shape::Circle::Scale(float scale) {
-        float radius = GetRadius();
-        radius *= scale;
-    }
 }

@@ -109,8 +109,8 @@ namespace cgl {
 
 		NVGcontext* Window::GetVGContext() const { return vg; }
 
-		double Window::GetFPS() const { return FPS; }
-		double Window::GetDeltaTime() const { return deltaTime; }
+		double Window::GetFPS() { return FPS; }
+		double Window::GetDeltaTime() { return deltaTime; }
 
 		int Window::GetWidth() const { return rWidth; }
 		int Window::GetHeight() const { return rHeight; }
